@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>平行宇宙 · 相遇模拟器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=ZCOOL+XiaoWei&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <div class="topbar">
+    <button type="button" class="ai-btn" id="btnSound" title="音效开关" aria-label="音效开关">🔊</button>
+    <button type="button" class="ai-btn" id="btnFavorites" title="故事收藏夹" aria-label="故事收藏夹">☆ <span id="favCount">0</span></button>
+    <button type="button" class="ai-btn" id="btnAiSettings" title="DeepSeek AI 配置" aria-label="DeepSeek AI 配置"><span class="ai-dot" id="aiDot"></span>AI 配置</button>
+  </div>
+</head>
+<body>
+  <!-- 星海背景 -->
+  <canvas id="starfield"></canvas>
+  <div class="nebula nebula-a"></div>
+  <div class="nebula nebula-b"></div>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+
+  <!-- 顶部 -->
+  <header class="hero">
+    <p class="hero-kicker" data-text="MULTIVERSE · ENCOUNTER ENGINE">MULTIVERSE · ENCOUNTER ENGINE</p>
+    <h1 class="hero-title" data-text="平行宇宙相遇模拟器">平行宇宙相遇模拟器</h1>
+    <p class="hero-sub">
+      输入两个人的坐标，我们将展开无穷无尽的平行宇宙，推演每一次偏移、每一次巧合，<br/>
+      计算出他们擦肩而过的几率——然后，请你随机踏入其中一个世界。
+    </p>
+  </header>
+
+  <!-- 输入面板 -->
+  <main>
+    <section class="panel input-panel" id="inputPanel">
+      <div class="panel-head">
+        <span class="step-tag">STEP 01</span>
+        <h2>录入两位旅行者的坐标</h2>
+        <p>字段越详细，宇宙引擎的推演就越接近你们。</p>
+      </div>
+
+      <div class="person-grid">
+        <div class="person-card" id="personA">
+          <div class="person-head">
+            <span class="orb orb-a">A</span>
+            <span class="person-name">旅行者 A</span>
+          </div>
+          <label>称呼 <input type="text" id="aName" placeholder="例如：阿岚" maxlength="12" /></label>
+          <label>MBTI 人格
+            <select id="aMbti" class="mbti-select"></select>
+          </label>
+          <div class="field">
+            <span class="field-label">生日 <span class="zodiac-hint" id="aZodiac"></span></span>
+            <span class="birth-row">
+              <span class="b-unit"><select id="aYear" class="date-sel"></select><em>年</em></span>
+              <span class="b-unit"><select id="aMonth" class="date-sel"></select><em>月</em></span>
+              <span class="b-unit"><select id="aDay" class="date-sel"></select><em>日</em></span>
+            </span>
+          </div>
+          <label>性别
+            <span class="radio-row">
+              <button type="button" class="radio" data-target="aGender" data-value="她">她</button>
+              <button type="button" class="radio" data-target="aGender" data-value="他">他</button>
+              <button type="button" class="radio" data-target="aGender" data-value="TA">TA</button>
+            </span>
+            <input type="hidden" id="aGender" value="TA" />
+          </label>
+          <label>作息节律
+            <span class="chip-row" data-target="aRhythm">
+              <button type="button" class="chip" data-value="晨光型">晨光型</button>
+              <button type="button" class="chip" data-value="夜幕型">夜幕型</button>
+              <button type="button" class="chip" data-value="漂移型">漂移型</button>
+            </span>
+          </label>
+          <div class="field">
+            <span class="field-label">兴趣图谱</span>
+            <span class="chip-row multi" data-target="aInterests"></span>
+            <span class="custom-interest">
+              <input type="text" placeholder="自定义兴趣…" maxlength="8" />
+              <button type="button" class="chip add-chip">＋ 添加</button>
+            </span>
+          </div>
+          <label>一句人生信条 <input type="text" id="aBelief" placeholder="可选：例如「以梦为马」" maxlength="30" /></label>
+        </div>
+
+        <div class="divider-core">
+          <div class="core-line"></div>
+          <span class="core-glyph">✦</span>
+          <div class="core-line"></div>
+        </div>
+
+        <div class="person-card" id="personB">
+          <div class="person-head">
+            <span class="orb orb-b">B</span>
+            <span class="person-name">旅行者 B</span>
+          </div>
+          <label>称呼 <input type="text" id="bName" placeholder="例如：陆遥" maxlength="12" /></label>
+          <label>MBTI 人格
+            <select id="bMbti" class="mbti-select"></select>
+          </label>
+          <div class="field">
+            <span class="field-label">生日 <span class="zodiac-hint" id="bZodiac"></span></span>
+            <span class="birth-row">
+              <span class="b-unit"><select id="bYear" class="date-sel"></select><em>年</em></span>
+              <span class="b-unit"><select id="bMonth" class="date-sel"></select><em>月</em></span>
+              <span class="b-unit"><select id="bDay" class="date-sel"></select><em>日</em></span>
+            </span>
+          </div>
+          <label>性别
+            <span class="radio-row">
+              <button type="button" class="radio" data-target="bGender" data-value="她">她</button>
+              <button type="button" class="radio" data-target="bGender" data-value="他">他</button>
+              <button type="button" class="radio" data-target="bGender" data-value="TA">TA</button>
+            </span>
+            <input type="hidden" id="bGender" value="TA" />
+          </label>
+          <label>作息节律
+            <span class="chip-row" data-target="bRhythm">
+              <button type="button" class="chip" data-value="晨光型">晨光型</button>
+              <button type="button" class="chip" data-value="夜幕型">夜幕型</button>
+              <button type="button" class="chip" data-value="漂移型">漂移型</button>
+            </span>
+          </label>
+          <div class="field">
+            <span class="field-label">兴趣图谱</span>
+            <span class="chip-row multi" data-target="bInterests"></span>
+            <span class="custom-interest">
+              <input type="text" placeholder="自定义兴趣…" maxlength="8" />
+              <button type="button" class="chip add-chip">＋ 添加</button>
+            </span>
+          </div>
+          <label>一句人生信条 <input type="text" id="bBelief" placeholder="可选：例如「万物有灵」" maxlength="30" /></label>
+        </div>
+      </div>
+
+      <div class="launch-row">
+        <button class="btn-launch" id="btnLaunch">
+          <span class="btn-glyph">◈</span>
+          启动宇宙引擎 · 推演 ∞ 个平行宇宙
+        </button>
+        <button class="btn-ghost" id="btnShare">✦ 双人协作 · 生成分享链接</button>
+      </div>
+    </section>
+
+    <!-- 推演中 -->
+    <section class="panel loading-panel hidden" id="loadingPanel">
+      <p class="hero-kicker" data-text="INITIALIZING UNIVERSE ENGINE">INITIALIZING UNIVERSE ENGINE</p>
+      <div class="gen-wrap"><canvas id="genCanvas" width="220" height="220"></canvas></div>
+      <h2>正在展开无数条时间线…</h2>
+      <p class="log-line" id="logLine">校准宇宙常数</p>
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+    </section>
+
+    <!-- 结果 -->
+    <section class="results hidden" id="resultsPanel">
+      <div class="panel result-hero">
+        <p class="hero-kicker" data-text="ENCOUNTER PROBABILITY">ENCOUNTER PROBABILITY</p>
+        <div class="prob-row">
+          <div class="prob-number-wrap">
+            <span class="prob-number" id="probNumber">0.0</span><span class="prob-pct">%</span>
+          </div>
+          <div class="prob-meta">
+            <h2>在无数个宇宙里，他们相遇的概率</h2>
+            <p id="probQuote" class="quote"></p>
+          </div>
+        </div>
+        <div class="stat-chips">
+          <div class="stat-chip"><span class="stat-num" id="statSoul">0</span><span class="stat-label">灵魂契合度</span></div>
+        </div>
+        <p class="prob-note">相遇概率以灵魂契合度为基准，叠加本轮「宇宙运气」的随机扰动，因此每次推演都会在契合度附近自然浮动。</p>
+        <button class="btn-ghost" id="btnPoster">✦ 生成缘分海报</button>
+      </div>
+
+      <div class="panel radar-panel">
+        <div class="panel-head">
+          <span class="step-tag">SYNC</span>
+          <h2>缘分维度 · 五维共振</h2>
+          <p>MBTI / 星座 / 兴趣 / 作息 / 信条，五个维度上的契合度。</p>
+        </div>
+        <div class="radar-wrap"><canvas id="radarCanvas"></canvas></div>
+      </div>
+
+      <div class="panel history-panel">
+        <div class="panel-head">
+          <span class="step-tag">ARCHIVE</span>
+          <h2>缘分档案 · 命运漂移区间</h2>
+          <p>记录每一次推演，观察相遇概率的漂移轨迹。</p>
+        </div>
+        <div class="history-row">
+          <canvas id="historyCanvas"></canvas>
+          <div class="history-stats">
+            <div>累计推演 <span id="histCount">0</span> 次</div>
+            <div>概率区间 <span id="histMin">—</span> ~ <span id="histMax">—</span></div>
+            <div>平均概率 <span id="histMean">—</span></div>
+            <div>本轮概率 <span id="histLast">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel ocean-panel">
+        <div class="panel-head">
+          <span class="step-tag">STEP 02</span>
+          <h2>宇宙之海</h2>
+          <p>每个光点，都是从无尽宇宙中采样而来的一粒星尘。金色的，是你们终将遇见彼此的世界；暗淡的，是擦肩而过的星尘。拖拽旋转星图，滚动缩放，点击金色的光点踏入其中。</p>
+        </div>
+        <canvas id="oceanCanvas"></canvas>
+        <div class="ocean-controls">
+          <button type="button" id="oceanZoomIn" title="放大" aria-label="放大">＋</button>
+          <button type="button" id="oceanZoomOut" title="缩小" aria-label="缩小">－</button>
+          <button type="button" id="oceanReset" title="复位视角" aria-label="复位视角">⌖</button>
+          <button type="button" id="oceanFull" title="全屏观星" aria-label="全屏观星">⛶</button>
+          <span class="ocean-zoom" id="oceanZoomLabel">100%</span>
+        </div>
+        <div class="ocean-legend">
+          <span><i class="dot dot-met"></i> 相遇世界（可点击进入）</span>
+          <span><i class="dot dot-miss"></i> 擦肩世界</span>
+          <span><i class="dot dot-grab"></i> 拖拽旋转 · 滚轮缩放</span>
+        </div>
+      </div>
+
+      <div class="panel destiny-panel">
+        <div class="panel-head">
+          <span class="step-tag">STEP 03</span>
+          <h2>命定之选 · 缘分最深的三个宇宙</h2>
+          <p>在无尽宇宙的采样中，缘分最深的三个。点击任意一个，即可踏入其中，亲历那一段故事。</p>
+        </div>
+        <div class="destiny-grid" id="destinyGrid"></div>
+        <button class="btn-launch btn-random" id="btnRandom">
+          <span class="btn-glyph">✦</span>
+          随机进入其中一个宇宙
+        </button>
+        <button class="btn-ghost" id="btnAgain">重新推演</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>宇宙不会回答所有问题——但至少，这一次它给出了概率。</p>
+    <p class="footer-en">MULTIVERSE ENCOUNTER ENGINE · BUILT WITH ∞</p>
+  </footer>
+
+  <!-- 宇宙叙事 -->
+  <div class="story-overlay hidden" id="storyOverlay">
+    <div class="story-bg"></div>
+    <div class="story-inner">
+      <div class="story-top">
+        <span class="story-id" id="storyId">U-0000</span>
+        <span class="story-coord" id="storyCoord">TIMELINE —</span>
+        <span class="story-source" id="storySource"></span>
+      </div>
+      <div class="story-loading hidden" id="storyLoading">
+        <div class="gen-wrap small"><canvas id="storyGenCanvas" width="120" height="120"></canvas></div>
+        <p class="story-loading-text">正在连接 DeepSeek，编织这段平行宇宙…</p>
+      </div>
+      <div class="story-body" id="storyBody"></div>
+      <div class="story-actions">
+        <button type="button" class="btn-ghost" id="btnBackOcean">返回宇宙之海</button>
+        <button type="button" class="btn-ghost" id="btnFavorite">☆ 收藏这个故事</button>
+        <button type="button" class="btn-launch" id="btnRollAgain">✦ 掷向另一个宇宙</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 配置 -->
+  <div class="ai-modal hidden" id="aiModal">
+    <div class="ai-modal-inner">
+      <div class="ai-modal-head">
+        <h3>DeepSeek AI 配置</h3>
+        <button type="button" class="ai-close" id="aiClose" title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <p class="ai-desc">
+        开启后，进入每一个宇宙时，故事都会由所选 AI 供应商现场创作，不再使用预设文案。
+        密钥只保存在本机浏览器，经本地服务器转发，不会经过任何第三方。
+      </p>
+      <label>供应商
+        <select id="aiProvider"></select>
+      </label>
+      <label>API Key（在 platform.deepseek.com 获取）
+        <span class="ai-key-wrap">
+          <svg class="ai-key-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7.5" cy="15.5" r="4.5"></circle>
+            <path d="M10.8 12.2 21 2"></path>
+            <path d="M17 6l3 3"></path>
+            <path d="M13.5 9.5l2 2"></path>
+          </svg>
+          <input type="password" id="aiKey" placeholder="sk-…" autocomplete="off" />
+          <button type="button" class="ai-eye" id="aiEye" title="显示 / 隐藏" aria-label="显示或隐藏密钥">◉</button>
+        </span>
+      </label>
+      <label>接口地址 <input type="text" id="aiBase" placeholder="https://api.deepseek.com" /></label>
+      <label>模型（从官网获取）
+        <span class="ai-model-row">
+          <select id="aiModel"><option value="">请先获取模型列表</option></select>
+          <button type="button" class="chip ai-fetch" id="aiFetchModels">从官网获取</button>
+        </span>
+      </label>
+      <div class="ai-actions">
+        <button type="button" class="btn-ghost" id="aiTest">测试连接</button>
+        <button type="button" class="btn-launch" id="aiSave">保存配置</button>
+      </div>
+      <p class="ai-status" id="aiStatus"></p>
+      <p class="ai-note">提示：AI 功能需要通过「启动网站.bat」运行（直接双击 index.html 时无法转发请求）。</p>
+    </div>
+  </div>
+
+  <!-- 收藏夹 -->
+  <div class="ai-modal hidden" id="favModal">
+    <div class="ai-modal-inner">
+      <div class="ai-modal-head">
+        <h3>故事收藏夹</h3>
+        <button type="button" class="ai-close" id="favClose" title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <div class="fav-list" id="favList"></div>
+      <p class="ai-note" id="favEmpty">还没有收藏任何宇宙。进入故事后点击「☆ 收藏」即可存档。</p>
+    </div>
+  </div>
+
+  <!-- 双人协作 -->
+  <div class="ai-modal hidden" id="shareModal">
+    <div class="ai-modal-inner">
+      <div class="ai-modal-head">
+        <h3>双人协作 · 分享链接</h3>
+        <button type="button" class="ai-close" id="shareClose" title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <p class="ai-desc">把下面的链接发给对方。对方打开后会自动载入你已经填好的信息，只需补上自己的那半边，即可共同推演。</p>
+      <input type="text" id="shareLink" readonly />
+      <div class="ai-actions">
+        <button type="button" class="btn-launch" id="shareCopy">复制链接</button>
+      </div>
+      <p class="ai-status" id="shareStatus"></p>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/prose.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

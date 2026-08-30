@@ -1,0 +1,33 @@
+# ===== 环境 / 密钥：绝不提交 =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets*
+config.local.*
+
+# ===== Python 缓存与虚拟环境 =====
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# ===== 测试 / 临时产物 =====
+test/
+tests/
+tools/
+qa*.mjs
+probe*.mjs
+tmp/
+temp/
+*.log
+
+# ===== 系统与编辑器 =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
