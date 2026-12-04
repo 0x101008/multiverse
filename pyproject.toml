@@ -1,0 +1,18 @@
+[project]
+name = "multiverse-encounter"
+version = "1.0.0"
+description = "平行宇宙 · 相遇模拟器：用两个人的 MBTI/生日/兴趣推演无数平行宇宙，并让 AI 现场书写相遇故事"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.ruff]
+target-version = "py310"
+line-length = 110
+exclude = [".git", "__pycache__"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"server.py" = ["S"]

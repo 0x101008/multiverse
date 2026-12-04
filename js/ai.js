@@ -41,8 +41,27 @@ function saveAIConfig(cfg) {
   localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(cfg));
 }
 
+/* 服务端若内置了 API Key（启动时设置 UNIVERSE_API_KEY），浏览器就不必再填 */
+let SERVER_HAS_KEY = false;
+let serverKeyProbe = null;
+function probeServerKey() {
+  if (!serverKeyProbe) {
+    serverKeyProbe = fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        SERVER_HAS_KEY = !!(d && d.server_key);
+        return SERVER_HAS_KEY;
+      })
+      .catch(() => false);
+  }
+  return serverKeyProbe;
+}
+if (typeof window !== "undefined") {
+  probeServerKey();
+}
+
 function hasAIKey() {
-  return !!loadAIConfig().key.trim();
+  return !!loadAIConfig().key.trim() || SERVER_HAS_KEY;
 }
 
 async function apiChat(messages, opts = {}) {

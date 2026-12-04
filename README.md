@@ -1,5 +1,18 @@
 # 平行宇宙 · 相遇模拟器
 
+![CI](https://github.com/0x101008/multiverse/actions/workflows/ci.yml/badge.svg)
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)
+![No Dependencies](https://img.shields.io/badge/runtime%20deps-zero-success.svg)
+
+<p align="center">
+  <img src="docs/screen-home.png" alt="首页：输入两个人的坐标" width="880">
+</p>
+
+<p align="center">
+  <img src="docs/screen-starmap.png" alt="推演结果：相遇概率与平行宇宙星图" width="880">
+</p>
+
 输入两个人的 MBTI、生日、性别与兴趣，引擎会推演无穷无尽的平行宇宙，计算他们相遇的概率，并允许你随机踏入其中一个宇宙，阅读独属于那个世界的故事。
 
 > 🎇 一款科幻风格的浪漫互动网站：输入两个人的「坐标」，推演无数个平行宇宙中他们相遇的可能性，然后踏入其中一个世界，读一段由 AI 现场书写的相遇故事。
@@ -17,7 +30,36 @@
 
 方式一：双击项目根目录的 **`启动网站.bat`**，会自动启动服务器并打开浏览器（推荐，遇到「拒绝连接」时用它）。
 
-方式二：直接双击打开 `index.html`（无需安装任何依赖，但不经过本地服务器）。
+方式二：直接双击打开 `index.html`（无需安装任何依赖，但不经过本地服务器，AI 功能会因 CORS 不可用）。
+
+### 方式三：Docker（部署到服务器/群晖最省事）
+
+```bash
+git clone https://github.com/0x101008/multiverse.git
+cd multiverse
+docker compose up -d --build
+# 访问 http://<服务器IP>:8787
+```
+
+想让「不填 Key 也能直接聊」，把服务端 Key 塞进环境变量（**推荐**，这样 Key 永远不进浏览器）：
+
+```bash
+cat > .env <<'ENV'
+UNIVERSE_API_KEY=sk-your-key
+ENV
+docker compose up -d
+```
+
+`docker-compose.yml` 认的三个环境变量：
+
+| 变量 | 作用 |
+|---|---|
+| `UNIVERSE_API_KEY` / `DEEPSEEK_API_KEY` | 服务端统一转发用的 Key；设置后网页里可以留空 |
+| `UNIVERSE_EXTRA_HOSTS` | 额外允许的接口域名（逗号分隔），有自建反代时用 |
+| `UNIVERSE_ALLOW_ANY_BASE` | 设为 `1` 关闭接口地址白名单校验（**不建议**，等于开放 SSRF） |
+
+也可以不写 compose，直接 `PORT=8787 HOST=0.0.0.0 python server.py`。
+
 
 方式三：在项目目录打开终端手动运行：
 
@@ -95,3 +137,51 @@ multiverse/
 - AI 故事改为流式打字机直显：标题与正文随生成过程逐字浮现，无需等待完成。
 - 「双人协作」可生成分享链接：对方打开后自动载入你填好的信息，补全自己那半边即可共同推演。
 - 细节优化：启动引擎防连点、AI 生成中途可安全切换/关闭（自动中断请求）、Esc 关闭故事、拖拽/滚轮可取消双击聚焦、所有图标按钮带无障碍标注、支持「减少动效」系统偏好。
+
+## 关于转发服务的安全设计
+
+`server.py` 不只是个静态服务器，它会把浏览器的请求转发给 AI 接口。这部分做了几件事：
+
+- **接口地址白名单**：只允许 DeepSeek / OpenAI / 通义 / Kimi / 智谱 / 硅基流动 / OpenRouter / MiniMax / 火山方舟这些域名；解析后若指向 `127/8`、`10/8`、`172.16/12`、`192.168/16`、`169.254/16`、`::1`、`fc00::/7`、`fe80::/10`，一律拒绝——避免有人把你这台服务器当成打内网的跳板（SSRF）
+- **请求体上限 2MB**，超限直接 413
+- **Key 可以只留在服务端**：配了 `UNIVERSE_API_KEY` 后，浏览器提交空 Key 也能用，前端不会把 Key 存进 `localStorage`
+- **只绑本机**：默认 `HOST=127.0.0.1`；要在局域网/公网访问请显式设置 `HOST`，并自己套一层带认证的反代
+
+## 目录结构
+
+```
+.
+├── index.html          # 单页应用外壳
+├── styles.css          # 全部样式（科幻银河风）
+├── js/
+│   ├── main.js         # 页面装配与交互
+│   ├── engine.js       # 宇宙推演引擎（概率 / 契合度 / 漂移区间）
+│   ├── ai.js           # AI 客户端（非流式 + 流式 SSE）
+│   ├── prose.js        # 提示词与文风
+│   ├── data.js         # 场景、19 个本地备选剧本
+│   └── audio.js        # 环境音效
+├── server.py           # 静态托管 + /api/chat、/api/models、/api/health
+├── Dockerfile / docker-compose.yml
+└── pyproject.toml      # ruff 配置（运行期无第三方依赖）
+```
+
+## 开发
+
+```bash
+python -m compileall -q server.py     # 语法
+ruff check .                          # 规范（pip install -r requirements-dev.txt）
+for f in js/*.js; do node --check $f; done
+python server.py 8787                 # 本地起服务
+```
+
+CI 会跑：Python 编译 + ruff、全部 JS 的 `node --check`、以及一轮冒烟测试（健康检查、首页 200、以及「把 `base` 指到内网必须被拒绝」这条 SSRF 断言）。
+
+## 常见问题
+
+**双击 `index.html` 后 AI 不工作？** 浏览器直连第三方接口会被 CORS 拦，用 `server.py`（或 Docker）访问 `http://localhost:8787`。
+
+**提示「接口域名不在白名单内」？** 你用的是自建/中转接口，把它加到 `UNIVERSE_EXTRA_HOSTS`。
+
+**故事是本地编的吗？** 没配 AI 或调用失败时会回退到内置的 19 个本地剧本，保证页面不空着。
+
+**数据存在哪？** 全部在浏览器 `localStorage`（AI 配置、收藏夹），服务端不落库、不记日志到文件。
