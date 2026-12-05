@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: 语法与规范
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 编译检查
+        run: python -m compileall -q server.py
+      - name: ruff
+        run: |
+          pip install -r requirements-dev.txt
+          ruff check .
+
+  javascript:
+    name: JS 语法检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: node --check
+        run: |
+          for f in js/*.js; do node --check "$f"; done
+
+  smoke:
+    name: 冒烟测试
+    runs-on: ubuntu-latest
+    needs: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 起服务并打接口
+        run: |
+          python server.py 18099 &
+          sleep 2
+          curl -fsS http://127.0.0.1:18099/api/health | tee /dev/stderr | grep -q '"ok": true'
+          curl -fsS -o /dev/null http://127.0.0.1:18099/index.html
+          # 私网地址必须被拦住（防 SSRF）
+          code=$(curl -s -o /tmp/r.json -w '%{http_code}' -X POST http://127.0.0.1:18099/api/chat \
+            -H 'Content-Type: application/json' \
+            -d '{"key":"x","base":"http://192.168.1.1","messages":[{"role":"user","content":"hi"}]}')
+          test "$code" = "400" && grep -q '内网' /tmp/r.json
+          kill %1

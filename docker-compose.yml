@@ -7,8 +7,7 @@ services:
     ports:
       - "8787:8787"
     environment:
-      # 三者都可省略：不配 Key 时在网页里填自己的 Key
-      UNIVERSE_API_KEY: ${UNIVERSE_API_KEY:-}
+      # API Key 一律由使用者在自己浏览器里填，服务端不保存、不代填
       # 有自建反代时把域名加到这里，避免被 SSRF 白名单拦住
       UNIVERSE_EXTRA_HOSTS: ${UNIVERSE_EXTRA_HOSTS:-}
       TZ: Asia/Shanghai

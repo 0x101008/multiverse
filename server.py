@@ -24,7 +24,6 @@ HOST = os.environ.get("HOST", "127.0.0.1")
 DEFAULT_BASE = "https://api.deepseek.com"
 
 # 服务端密钥：配了它，浏览器就不用再把 Key 存在 localStorage 里
-SERVER_KEY = (os.environ.get("UNIVERSE_API_KEY") or os.environ.get("DEEPSEEK_API_KEY") or "").strip()
 
 # 允许转发的接口域名白名单（防止本服务被当成 SSRF 跳板去打内网）
 ALLOWED_HOSTS = {
@@ -89,7 +88,6 @@ class UniverseServer(SimpleHTTPRequestHandler):
             self._json({
                 "ok": True,
                 "service": "universe-encounter-engine",
-                "server_key": bool(SERVER_KEY),
                 "allow_any_base": ALLOW_ANY_BASE,
             })
         else:
@@ -129,13 +127,13 @@ class UniverseServer(SimpleHTTPRequestHandler):
             self._json({"error": "请求体不是合法 JSON"}, 400)
             return
 
-        key = (data.get("key") or "").strip() or SERVER_KEY
+        key = (data.get("key") or "").strip()
         base = (data.get("base") or DEFAULT_BASE).strip().rstrip("/")
         model = (data.get("model") or "deepseek-chat").strip()
         messages = data.get("messages")
 
         if not key:
-            self._json({"error": "缺少 API Key（也可以在启动服务器时设置 UNIVERSE_API_KEY 环境变量）"}, 400)
+            self._json({"error": "缺少 API Key：请在本页面的 AI 配置里填入自己的 Key（服务端不保存、也不代填）"}, 400)
             return
         if not isinstance(messages, list) or not messages:
             self._json({"error": "缺少 messages"}, 400)
@@ -207,10 +205,10 @@ class UniverseServer(SimpleHTTPRequestHandler):
             self._json({"error": "请求体不是合法 JSON"}, 400)
             return
 
-        key = (data.get("key") or "").strip() or SERVER_KEY
+        key = (data.get("key") or "").strip()
         base = (data.get("base") or DEFAULT_BASE).strip().rstrip("/")
         if not key:
-            self._json({"error": "缺少 API Key（也可以在启动服务器时设置 UNIVERSE_API_KEY 环境变量）"}, 400)
+            self._json({"error": "缺少 API Key：请在本页面的 AI 配置里填入自己的 Key（服务端不保存、也不代填）"}, 400)
             return
         ok, why = check_base(base)
         if not ok:
@@ -253,7 +251,7 @@ if __name__ == "__main__":
     print("=" * 52)
     print("  平行宇宙 · 相遇模拟器 服务器运行中")
     print(f"  打开： http://{'localhost' if HOST in ('127.0.0.1', '0.0.0.0') else HOST}:{PORT}")
-    print(f"  监听： {HOST}:{PORT}" + ("（服务端已内置 API Key，浏览器无需再填）" if SERVER_KEY else ""))
+    print(f"  监听： {HOST}:{PORT}")
     print(f"  AI 转发： http://localhost:{PORT}/api/chat")
     print("  关闭本窗口即可停止服务器。")
     print("=" * 52)

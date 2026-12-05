@@ -41,20 +41,12 @@ docker compose up -d --build
 # 访问 http://<服务器IP>:8787
 ```
 
-想让「不填 Key 也能直接聊」，把服务端 Key 塞进环境变量（**推荐**，这样 Key 永远不进浏览器）：
+**API Key 一律由使用者在自己浏览器里填**（页面右上角「AI 配置」），服务端只做转发，不保存、也不代填任何 Key。
 
-```bash
-cat > .env <<'ENV'
-UNIVERSE_API_KEY=sk-your-key
-ENV
-docker compose up -d
-```
-
-`docker-compose.yml` 认的三个环境变量：
+`docker-compose.yml` 认的两个环境变量：
 
 | 变量 | 作用 |
 |---|---|
-| `UNIVERSE_API_KEY` / `DEEPSEEK_API_KEY` | 服务端统一转发用的 Key；设置后网页里可以留空 |
 | `UNIVERSE_EXTRA_HOSTS` | 额外允许的接口域名（逗号分隔），有自建反代时用 |
 | `UNIVERSE_ALLOW_ANY_BASE` | 设为 `1` 关闭接口地址白名单校验（**不建议**，等于开放 SSRF） |
 
@@ -144,7 +136,7 @@ multiverse/
 
 - **接口地址白名单**：只允许 DeepSeek / OpenAI / 通义 / Kimi / 智谱 / 硅基流动 / OpenRouter / MiniMax / 火山方舟这些域名；解析后若指向 `127/8`、`10/8`、`172.16/12`、`192.168/16`、`169.254/16`、`::1`、`fc00::/7`、`fe80::/10`，一律拒绝——避免有人把你这台服务器当成打内网的跳板（SSRF）
 - **请求体上限 2MB**，超限直接 413
-- **Key 可以只留在服务端**：配了 `UNIVERSE_API_KEY` 后，浏览器提交空 Key 也能用，前端不会把 Key 存进 `localStorage`
+- **服务端不碰 Key**：转发时只把浏览器送来的 Key 透传给上游，不落盘、不写日志；部署者也无法替访问者“预置”密钥
 - **只绑本机**：默认 `HOST=127.0.0.1`；要在局域网/公网访问请显式设置 `HOST`，并自己套一层带认证的反代
 
 ## 目录结构
