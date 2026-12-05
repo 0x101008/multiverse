@@ -45,20 +45,52 @@ function hasAIKey() {
   return !!loadAIConfig().key.trim();
 }
 
+/* 静态托管（例如 GitHub Pages）时没有 /api 代理，就直接问上游；
+   主流厂商（DeepSeek / OpenRouter 等）允许浏览器跨域，Key 只存在本机浏览器。 */
+function isProxyMissing(res) {
+  return !res || res.status === 404 || res.status === 405 || res.status === 501;
+}
+
+function directChatUrl(cfg) {
+  const base = String(cfg.base || "").trim().replace(/\/+$/, "");
+  return base + "/chat/completions";
+}
+
+async function postDirect(cfg, body, signal) {
+  return fetch(directChatUrl(cfg), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + String(cfg.key || "").trim(),
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
 async function apiChat(messages, opts = {}) {
   const cfg = loadAIConfig();
-  const res = await fetch("/api/chat", {
+  const payload = {
+    key: cfg.key,
+    base: cfg.base,
+    model: cfg.model,
+    messages,
+    temperature: opts.temperature !== undefined ? opts.temperature : 1.1,
+    max_tokens: opts.max_tokens || 1800,
+  };
+  let res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      key: cfg.key,
-      base: cfg.base,
+    body: JSON.stringify(payload),
+  }).catch(() => null);
+  if (isProxyMissing(res)) {
+    res = await postDirect(cfg, {
       model: cfg.model,
       messages,
-      temperature: opts.temperature !== undefined ? opts.temperature : 1.1,
-      max_tokens: opts.max_tokens || 1800,
-    }),
-  });
+      temperature: payload.temperature,
+      max_tokens: payload.max_tokens,
+    });
+  }
   let data = null;
   try { data = await res.json(); } catch { /* 非 JSON 响应 */ }
   if (!res.ok) {
@@ -72,7 +104,7 @@ async function apiChat(messages, opts = {}) {
 /* 流式聊天：边接收边回调，明显降低等待感 */
 async function apiChatStream(messages, onDelta, opts = {}) {
   const cfg = loadAIConfig();
-  const res = await fetch("/api/chat", {
+  let res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal: opts.signal,
@@ -85,7 +117,20 @@ async function apiChatStream(messages, onDelta, opts = {}) {
       max_tokens: opts.max_tokens || 1600,
       stream: true,
     }),
-  });
+  }).catch(() => null);
+  if (isProxyMissing(res)) {
+    res = await postDirect(
+      cfg,
+      {
+        model: cfg.model,
+        messages,
+        temperature: opts.temperature !== undefined ? opts.temperature : 1.15,
+        max_tokens: opts.max_tokens || 1600,
+        stream: true,
+      },
+      opts.signal,
+    );
+  }
   if (!res.ok || !res.body) {
     let data = null;
     try { data = await res.json(); } catch { /* 非 JSON */ }
@@ -136,11 +181,24 @@ async function testDeepSeek() {
 /* 从 DeepSeek 官网拉取可用模型列表 */
 async function fetchDeepSeekModels() {
   const cfg = loadAIConfig();
-  const res = await fetch("/api/models", {
+  let res = await fetch("/api/models", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key: cfg.key, base: cfg.base }),
-  });
+  }).catch(() => null);
+  if (isProxyMissing(res)) {
+    const base = String(cfg.base || "").trim().replace(/\/+$/, "");
+    const direct = await fetch(base + "/models", {
+      headers: { Authorization: "Bearer " + String(cfg.key || "").trim() },
+    });
+    const listing = await direct.json().catch(() => null);
+    if (!direct.ok || !listing) {
+      throw new Error(
+        (listing && listing.error && listing.error.message) || `HTTP ${direct.status}`,
+      );
+    }
+    return (listing.data || []).map((m) => m.id).filter(Boolean);
+  }
   let data = null;
   try { data = await res.json(); } catch { /* 非 JSON 响应 */ }
   if (!res.ok) {
